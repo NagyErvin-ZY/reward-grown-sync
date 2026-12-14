@@ -109,11 +109,7 @@ public final class ConfigParser {
     }
 
     /** Used by RouteParser: true when a source and a sink are the same place. */
-    static boolean sameTarget(SystemKind left, String leftName, SystemKind right, String rightName) {
-        return left == right && leftName.equals(rightName);
-    }
-
     static boolean sameTarget(SourceSpec source, SinkSpec sink) {
-        return sameTarget(source.system(), source.name(), sink.system(), sink.name());
+        return source.system() == sink.system() && source.name().equals(sink.name());
     }
 }

@@ -34,11 +34,9 @@ public final class PostgresSession {
     public void reset() {
         Connection closing = connection;
         connection = null;
-        Quietly.attempt(() -> {
-            if (closing != null) {
-                closing.close();
-            }
-        });
+        if (closing != null) {
+            Quietly.attempt(closing::close);
+        }
     }
 
     /** Quotes an identifier that the config file has checked. */
