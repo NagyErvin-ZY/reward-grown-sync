@@ -39,17 +39,17 @@ public final class ConfigParser {
             return new Connections(null, null, null, null);
         }
         Fields.onlyKeys(node, CONNECTIONS, Set.of("kafka", "nats", "postgres", "couchbase"));
-        return new Connections(kafka(node), nats(node), postgres(node), couchbase(node));
+        return new Connections(kafkaBootstrap(node), natsUrl(node), postgres(node), couchbase(node));
     }
 
-    private static Connections.Kafka kafka(ObjectNode node) {
+    private static String kafkaBootstrap(ObjectNode node) {
         ObjectNode block = block(node, "kafka", "bootstrap");
-        return block == null ? null : new Connections.Kafka(Fields.required(block, at("kafka"), "bootstrap"));
+        return block == null ? null : Fields.required(block, at("kafka"), "bootstrap");
     }
 
-    private static Connections.Nats nats(ObjectNode node) {
+    private static String natsUrl(ObjectNode node) {
         ObjectNode block = block(node, "nats", "url");
-        return block == null ? null : new Connections.Nats(Fields.required(block, at("nats"), "url"));
+        return block == null ? null : Fields.required(block, at("nats"), "url");
     }
 
     private static Connections.Postgres postgres(ObjectNode node) {
@@ -95,8 +95,8 @@ public final class ConfigParser {
 
     private static void requireConfigured(Connections connections, SystemKind system, String route) {
         boolean configured = switch (system) {
-            case KAFKA -> connections.kafka() != null;
-            case NATS -> connections.nats() != null;
+            case KAFKA -> connections.kafkaBootstrap() != null;
+            case NATS -> connections.natsUrl() != null;
             case POSTGRES -> connections.postgres() != null;
             case COUCHBASE -> connections.couchbase() != null;
         };

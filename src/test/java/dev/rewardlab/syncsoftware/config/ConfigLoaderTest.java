@@ -297,7 +297,7 @@ class ConfigLoaderTest {
         Config config = ConfigLoader.load(file);
 
         assertThat(config.statsFile()).isEqualTo(Path.of("/tmp/sync-stats.json"));
-        assertThat(config.connections().kafka().bootstrap()).isEqualTo("127.0.0.1:19092");
+        assertThat(config.connections().kafkaBootstrap()).isEqualTo("127.0.0.1:19092");
         assertThat(config.connections().postgres().user()).isEqualTo("sync");
         assertThat(config.connections().couchbase().bucket()).isEqualTo("sync");
         assertThat(config.routes()).extracting(RouteSpec::name)

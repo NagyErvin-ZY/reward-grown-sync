@@ -14,7 +14,6 @@ import dev.rewardlab.syncsoftware.engine.Event;
 import dev.rewardlab.syncsoftware.engine.Outcome;
 import dev.rewardlab.syncsoftware.engine.SinkFailure;
 import dev.rewardlab.syncsoftware.json.Json;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -40,7 +39,7 @@ class KafkaSinkTest {
     private static final Duration CLOSE_WAIT = Duration.ofSeconds(1);
 
     private static KafkaSink sink() {
-        return new KafkaSink(new Connections.Kafka("127.0.0.1:1"), TOPIC);
+        return new KafkaSink("127.0.0.1:1", TOPIC);
     }
 
     private static Event event(String id, String key) {

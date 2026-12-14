@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 class EndpointsTest {
 
     private final Endpoints endpoints = new Endpoints(new Connections(
-            new Connections.Kafka("127.0.0.1:1"),
-            new Connections.Nats("nats://127.0.0.1:1"),
+            "127.0.0.1:1",
+            "nats://127.0.0.1:1",
             new Connections.Postgres("jdbc:postgresql://127.0.0.1:1/sync", "sync", "sync"),
             new Connections.Couchbase("couchbase://127.0.0.1:1", "Administrator", "password", "sync")));
 

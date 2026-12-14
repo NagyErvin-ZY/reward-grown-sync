@@ -14,7 +14,6 @@ import dev.rewardlab.syncsoftware.engine.Event;
 import dev.rewardlab.syncsoftware.engine.Outcome;
 import dev.rewardlab.syncsoftware.engine.SinkFailure;
 import dev.rewardlab.syncsoftware.json.Json;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import io.nats.client.Connection;
 import io.nats.client.JetStream;
 import io.nats.client.Message;
@@ -34,7 +33,7 @@ class NatsSinkTest {
     private final JetStream jetStream = mock(JetStream.class);
 
     private static NatsSink sink() {
-        return new NatsSink(new Connections.Nats("nats://127.0.0.1:1"), "orders.created");
+        return new NatsSink("nats://127.0.0.1:1", "orders.created");
     }
 
     private static Event event() throws Exception {

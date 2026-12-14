@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.rewardlab.syncsoftware.engine.Incoming;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import dev.rewardlab.syncsoftware.spec.SourceSpec;
 import dev.rewardlab.syncsoftware.spec.SystemKind;
 import io.nats.client.Connection;
@@ -40,7 +39,7 @@ class NatsSourceTest {
 
     private static NatsSource source() {
         SourceSpec from = new SourceSpec(SystemKind.NATS, "orders.>", "S", 1000);
-        return new NatsSource(new Connections.Nats("nats://127.0.0.1:1"), "orders", from);
+        return new NatsSource("nats://127.0.0.1:1", "orders", from);
     }
 
     /** A delivered message with the stream sequence, the data and the headers. No server is involved. */

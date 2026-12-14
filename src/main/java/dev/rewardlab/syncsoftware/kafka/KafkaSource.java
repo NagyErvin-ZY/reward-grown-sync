@@ -3,7 +3,6 @@ package dev.rewardlab.syncsoftware.kafka;
 import dev.rewardlab.syncsoftware.engine.Incoming;
 import dev.rewardlab.syncsoftware.engine.Source;
 import dev.rewardlab.syncsoftware.ops.Quietly;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -35,13 +34,13 @@ public final class KafkaSource implements Source {
     private static final Duration POLL_WAIT = Duration.ofMillis(200);
     private static final Duration CLOSE_WAIT = Duration.ofSeconds(1);
 
-    private final Connections.Kafka settings;
+    private final String bootstrap;
     private final String route;
     private final String topic;
     private KafkaConsumer<String, String> consumer;
 
-    public KafkaSource(Connections.Kafka settings, String route, String topic) {
-        this.settings = settings;
+    public KafkaSource(String bootstrap, String route, String topic) {
+        this.bootstrap = bootstrap;
         this.route = route;
         this.topic = topic;
     }
@@ -112,7 +111,7 @@ public final class KafkaSource implements Source {
 
     private Map<String, Object> properties() {
         return Map.of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, settings.bootstrap(),
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap,
                 ConsumerConfig.GROUP_ID_CONFIG, "sync." + route,
                 ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false",
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",

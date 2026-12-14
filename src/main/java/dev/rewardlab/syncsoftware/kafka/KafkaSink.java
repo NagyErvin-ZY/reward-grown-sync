@@ -5,7 +5,6 @@ import dev.rewardlab.syncsoftware.engine.Outcome;
 import dev.rewardlab.syncsoftware.engine.Sink;
 import dev.rewardlab.syncsoftware.engine.SinkFailure;
 import dev.rewardlab.syncsoftware.ops.Quietly;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -21,12 +20,12 @@ public final class KafkaSink implements Sink {
 
     private static final Duration CLOSE_WAIT = Duration.ofSeconds(1);
 
-    private final Connections.Kafka settings;
+    private final String bootstrap;
     private final String topic;
     private KafkaProducer<String, String> producer;
 
-    public KafkaSink(Connections.Kafka settings, String topic) {
-        this.settings = settings;
+    public KafkaSink(String bootstrap, String topic) {
+        this.bootstrap = bootstrap;
         this.topic = topic;
     }
 
@@ -65,7 +64,7 @@ public final class KafkaSink implements Sink {
 
     private Map<String, Object> properties() {
         return Map.of(
-                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, settings.bootstrap(),
+                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap,
                 ProducerConfig.ACKS_CONFIG, "all",
                 ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true",
                 ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, "5000",

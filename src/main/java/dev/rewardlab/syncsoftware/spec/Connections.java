@@ -3,20 +3,12 @@ package dev.rewardlab.syncsoftware.spec;
 /**
  * The connection blocks of the YAML file. A block is null when the file does not have it.
  *
- * @param kafka the Kafka block
- * @param nats the NATS block
+ * @param kafkaBootstrap the Kafka bootstrap servers, or null when there is no Kafka block
+ * @param natsUrl the NATS server URL, or null when there is no NATS block
  * @param postgres the Postgres block
  * @param couchbase the Couchbase block
  */
-public record Connections(Kafka kafka, Nats nats, Postgres postgres, Couchbase couchbase) {
-
-    /** The Kafka block. */
-    public record Kafka(String bootstrap) {
-    }
-
-    /** The NATS block. */
-    public record Nats(String url) {
-    }
+public record Connections(String kafkaBootstrap, String natsUrl, Postgres postgres, Couchbase couchbase) {
 
     /** The Postgres block. */
     public record Postgres(String url, String user, String password) {

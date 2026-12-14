@@ -6,7 +6,6 @@ import dev.rewardlab.syncsoftware.engine.Sink;
 import dev.rewardlab.syncsoftware.engine.SinkFailure;
 import dev.rewardlab.syncsoftware.json.Json;
 import dev.rewardlab.syncsoftware.ops.Quietly;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import io.nats.client.Connection;
 import io.nats.client.JetStream;
 import io.nats.client.Message;
@@ -22,12 +21,12 @@ public final class NatsSink implements Sink {
 
     private static final Duration CONNECT_WAIT = Duration.ofSeconds(5);
 
-    private final Connections.Nats settings;
+    private final String url;
     private final String subject;
     private Connection connection;
 
-    public NatsSink(Connections.Nats settings, String subject) {
-        this.settings = settings;
+    public NatsSink(String url, String subject) {
+        this.url = url;
         this.subject = subject;
     }
 
@@ -61,7 +60,7 @@ public final class NatsSink implements Sink {
 
     private JetStream jetStream() throws Exception {
         if (connection == null) {
-            connection = Nats.connect(Options.builder().server(settings.url()).connectionTimeout(CONNECT_WAIT).build());
+            connection = Nats.connect(Options.builder().server(url).connectionTimeout(CONNECT_WAIT).build());
         }
         return connection.jetStream();
     }

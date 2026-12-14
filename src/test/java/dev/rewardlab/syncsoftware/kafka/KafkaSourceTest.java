@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.rewardlab.syncsoftware.engine.Incoming;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,7 +35,7 @@ class KafkaSourceTest {
     private static final Duration CLOSE_WAIT = Duration.ofSeconds(1);
 
     private static KafkaSource source() {
-        return new KafkaSource(new Connections.Kafka("127.0.0.1:1"), "billing", TOPIC);
+        return new KafkaSource("127.0.0.1:1", "billing", TOPIC);
     }
 
     private static byte[] bytes(String text) {

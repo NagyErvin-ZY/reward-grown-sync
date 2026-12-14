@@ -3,7 +3,6 @@ package dev.rewardlab.syncsoftware.nats;
 import dev.rewardlab.syncsoftware.engine.Incoming;
 import dev.rewardlab.syncsoftware.engine.Source;
 import dev.rewardlab.syncsoftware.ops.Quietly;
-import dev.rewardlab.syncsoftware.spec.Connections;
 import dev.rewardlab.syncsoftware.spec.SourceSpec;
 import io.nats.client.Connection;
 import io.nats.client.JetStreamSubscription;
@@ -33,7 +32,7 @@ public final class NatsSource implements Source {
     private static final Duration FETCH_WAIT = Duration.ofMillis(200);
     private static final Duration CONNECT_WAIT = Duration.ofSeconds(5);
 
-    private final Connections.Nats settings;
+    private final String url;
     private final String route;
     private final SourceSpec from;
     private Connection connection;
@@ -41,8 +40,8 @@ public final class NatsSource implements Source {
     private Message pending;
     private long acknowledged = -1;
 
-    public NatsSource(Connections.Nats settings, String route, SourceSpec from) {
-        this.settings = settings;
+    public NatsSource(String url, String route, SourceSpec from) {
+        this.url = url;
         this.route = route;
         this.from = from;
     }
@@ -102,7 +101,7 @@ public final class NatsSource implements Source {
 
     private JetStreamSubscription subscription() throws Exception {
         if (subscription == null) {
-            connection = Nats.connect(Options.builder().server(settings.url()).connectionTimeout(CONNECT_WAIT).build());
+            connection = Nats.connect(Options.builder().server(url).connectionTimeout(CONNECT_WAIT).build());
             ConsumerConfiguration consumer = consumerConfiguration();
             connection.jetStreamManagement().addOrUpdateConsumer(from.stream(), consumer);
             subscription = connection.jetStream().subscribe(from.name(),

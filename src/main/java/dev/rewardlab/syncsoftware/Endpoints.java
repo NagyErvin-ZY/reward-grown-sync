@@ -31,8 +31,8 @@ public final class Endpoints implements EndpointFactory {
     public Source source(RouteSpec route) {
         SourceSpec from = route.from();
         return switch (from.system()) {
-            case KAFKA -> new KafkaSource(connections.kafka(), route.name(), from.name());
-            case NATS -> new NatsSource(connections.nats(), route.name(), from);
+            case KAFKA -> new KafkaSource(connections.kafkaBootstrap(), route.name(), from.name());
+            case NATS -> new NatsSource(connections.natsUrl(), route.name(), from);
             case POSTGRES -> new PostgresOutboxSource(connections.postgres(), route.name(), from.name());
             case COUCHBASE -> new CouchbaseFeedSource(connections.couchbase(), route.name(), from.name());
         };
@@ -41,8 +41,8 @@ public final class Endpoints implements EndpointFactory {
     @Override
     public Sink sink(SinkSpec target, String route) {
         return switch (target.system()) {
-            case KAFKA -> new KafkaSink(connections.kafka(), target.name());
-            case NATS -> new NatsSink(connections.nats(), target.name());
+            case KAFKA -> new KafkaSink(connections.kafkaBootstrap(), target.name());
+            case NATS -> new NatsSink(connections.natsUrl(), target.name());
             case POSTGRES -> target.apply()
                     ? new PostgresApplySink(connections.postgres(), route, target.name())
                     : new PostgresAppendSink(connections.postgres(), target.name());
