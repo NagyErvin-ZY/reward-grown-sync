@@ -30,4 +30,10 @@ class RetryPolicyTest {
         assertThat(policy.delayAfter(2)).isEqualTo(200);
         assertThat(policy.delayAfter(3)).isEqualTo(350);
     }
+
+    @Test
+    void aDelayAtTheLargestValueStaysThereWithoutOverflow() {
+        RetryPolicy policy = new RetryPolicy(Long.MAX_VALUE, Long.MAX_VALUE, 2);
+        assertThat(policy.delayAfter(2)).isEqualTo(Long.MAX_VALUE);
+    }
 }

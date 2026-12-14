@@ -3,6 +3,7 @@ package dev.rewardlab.syncsoftware.ops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -10,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.rewardlab.syncsoftware.json.Json;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -69,6 +72,24 @@ class OpsTest {
         shutdown.backoff(200);
 
         assertThat(System.nanoTime() - started).isGreaterThanOrEqualTo(TimeUnit.MILLISECONDS.toNanos(200));
+    }
+
+    @Test
+    void aWaitForARequestSleepsInsteadOfUsingTheProcessor() throws Exception {
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        assumeTrue(threads.isThreadCpuTimeSupported());
+        Shutdown shutdown = new Shutdown();
+        Thread waiter = new Thread(shutdown::awaitRequest);
+        waiter.setDaemon(true);
+        waiter.start();
+
+        Thread.sleep(500);
+        long cpuMillis = TimeUnit.NANOSECONDS.toMillis(threads.getThreadCpuTime(waiter.getId()));
+        shutdown.request();
+        waiter.join(5000);
+
+        assertThat(cpuMillis).isLessThan(100);
+        assertThat(waiter.isAlive()).isFalse();
     }
 
     @Test
