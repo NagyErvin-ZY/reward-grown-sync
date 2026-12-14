@@ -347,6 +347,15 @@ class ConfigLoaderTest {
     }
 
     @Test
+    void aRetryValueOfOneIsAccepted(@TempDir Path directory) throws IOException {
+        Path file = Files.writeString(directory.resolve("config.yaml"), CONNECTIONS + KAFKA_ROUTE.replace(
+                "to: { kafka: { topic: out } }",
+                "to: { kafka: { topic: out } }\n    retry: { max_attempts: 1 }"));
+
+        assertThat(ConfigLoader.load(file).routes().get(0).retry().maxAttempts()).isEqualTo(1);
+    }
+
+    @Test
     void aCouchbaseFeedAndPrefixKeepTheirNames(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("config.yaml");
         Files.writeString(file, CONNECTIONS + """

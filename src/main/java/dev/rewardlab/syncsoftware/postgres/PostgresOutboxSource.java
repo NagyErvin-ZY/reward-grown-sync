@@ -29,7 +29,11 @@ public final class PostgresOutboxSource implements Source {
     private long cursor = PostgresCursors.NONE;
 
     public PostgresOutboxSource(Connections.Postgres settings, String route, String table) {
-        this.session = new PostgresSession(settings, true);
+        this(new PostgresSession(settings, true), route, table);
+    }
+
+    PostgresOutboxSource(PostgresSession session, String route, String table) {
+        this.session = session;
         this.route = route;
         this.table = table;
         this.readSql = "select seq, id, key, body from " + PostgresSession.quoted(table)
