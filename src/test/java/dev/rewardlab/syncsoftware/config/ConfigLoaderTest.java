@@ -235,6 +235,14 @@ class ConfigLoaderTest {
                         CONNECTIONS.replace("  nats: { url: \"nats://127.0.0.1:4222\" }\n", "")
                                 + KAFKA_ROUTE.replace("to: { kafka: { topic: out } }", "to: { nats: { subject: a } }"),
                         "which has no connection block"),
+                Arguments.of("a NATS source without a NATS connection",
+                        CONNECTIONS.replace("  nats: { url: \"nats://127.0.0.1:4222\" }\n", "")
+                                + """
+                        routes:
+                          - name: r1
+                            from: { nats: { stream: s1, subject: a } }
+                            to: { kafka: { topic: out } }
+                        """, "uses nats, which has no connection block"),
                 Arguments.of("a NATS DLQ without a NATS connection",
                         CONNECTIONS.replace("  nats: { url: \"nats://127.0.0.1:4222\" }\n", "") + KAFKA_ROUTE
                                 + "    dlq: { nats: { subject: d } }\n",

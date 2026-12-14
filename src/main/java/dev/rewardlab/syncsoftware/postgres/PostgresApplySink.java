@@ -22,7 +22,12 @@ public final class PostgresApplySink implements Sink {
     private final String table;
 
     public PostgresApplySink(Connections.Postgres settings, String route, String table) {
-        this.session = new PostgresSession(settings, false);
+        this(new PostgresSession(settings, false), route, table);
+    }
+
+    /** Uses the given session. The unit tests pass a session that returns a fake connection. */
+    PostgresApplySink(PostgresSession session, String route, String table) {
+        this.session = session;
         this.route = route;
         this.table = PostgresSession.quoted(table);
     }
