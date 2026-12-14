@@ -70,21 +70,25 @@ public final class PostgresOutboxSource implements Source {
         boolean nothingInFlight = transactionsInFlight(connection) == 0;
         List<Incoming> ready = new ArrayList<>();
         long expected = cursor + 1;
-        try (PreparedStatement statement = connection.prepareStatement(readSql)) {
-            statement.setLong(1, cursor);
-            try (ResultSet rows = statement.executeQuery()) {
-                while (rows.next()) {
-                    long seq = rows.getLong("seq");
-                    if (seq > expected && !(nothingInFlight && seq - 1 <= allocated)) {
-                        break;
-                    }
-                    ready.add(new Incoming(rows.getString("id"), rows.getString("key"), rows.getString("body"),
-                            LANE, seq, true));
-                    expected = seq + 1;
+        try (PreparedStatement statement = connection.prepareStatement(readSql);
+             ResultSet rows = queryAfterCursor(statement)) {
+            while (rows.next()) {
+                long seq = rows.getLong("seq");
+                if (seq > expected && !(nothingInFlight && seq - 1 <= allocated)) {
+                    break;
                 }
+                ready.add(new Incoming(rows.getString("id"), rows.getString("key"), rows.getString("body"),
+                        LANE, seq, true));
+                expected = seq + 1;
             }
         }
         return ready;
+    }
+
+    /** Binds the cursor to the read and runs it. */
+    private ResultSet queryAfterCursor(PreparedStatement statement) throws SQLException {
+        statement.setLong(1, cursor);
+        return statement.executeQuery();
     }
 
     /** The highest value that the sequence gave out, whether its transaction committed or not. */
