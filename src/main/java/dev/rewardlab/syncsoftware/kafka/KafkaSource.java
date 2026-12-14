@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -80,15 +82,17 @@ public final class KafkaSource implements Source {
     }
 
     private Incoming toIncoming(ConsumerRecord<String, String> record) {
-        String key = record.key() == null ? "" : record.key();
-        String payload = record.value() == null ? "" : record.value();
+        String key = Objects.requireNonNullElse(record.key(), "");
+        String payload = Objects.requireNonNullElse(record.value(), "");
         return new Incoming(syncId(record), key, payload, LANE_PREFIX + record.partition(), record.offset(), true);
     }
 
+    /** The sync-id header, or the topic, partition and offset when the header is missing or empty. */
     private String syncId(ConsumerRecord<String, String> record) {
-        Header header = record.headers().lastHeader(SYNC_ID);
-        String value = header == null || header.value() == null
-                ? "" : new String(header.value(), StandardCharsets.UTF_8);
+        String value = Optional.ofNullable(record.headers().lastHeader(SYNC_ID))
+                .map(Header::value)
+                .map(bytes -> new String(bytes, StandardCharsets.UTF_8))
+                .orElse("");
         return value.isEmpty() ? topic + ":" + record.partition() + ":" + record.offset() : value;
     }
 
