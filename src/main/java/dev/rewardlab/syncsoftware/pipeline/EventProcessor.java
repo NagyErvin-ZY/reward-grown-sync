@@ -52,13 +52,16 @@ public final class EventProcessor {
             } else {
                 metrics.delivered();
             }
-        } catch (Exhausted exhausted) {
-            deadLetter("sink", event.key(), incoming, exhausted);
+        } catch (SinkFailure failure) {
+            deadLetter("sink", event.key(), incoming, failure);
         }
     }
 
-    /** Writes with the retry rules of SPEC section 8. Throws Exhausted when a permanent error uses up the attempts. */
-    private Outcome write(Sink target, Event event) {
+    /**
+     * Writes with the retry rules of SPEC section 8. A temporary failure is retried without a limit.
+     * A permanent one is thrown when its attempts are used up.
+     */
+    private Outcome write(Sink target, Event event) throws SinkFailure {
         int failedAttempts = 0;
         while (true) {
             SinkFailure failure;
@@ -72,7 +75,7 @@ public final class EventProcessor {
             LOG.warn("route {}: attempt {} to write event {} failed",
                     spec.name(), failedAttempts, event.id(), failure);
             if (!failure.temporary() && failedAttempts >= spec.retry().maxAttempts()) {
-                throw new Exhausted(failure);
+                throw failure;
             }
             shutdown.backoff(spec.retry().delayAfter(failedAttempts));
         }
@@ -87,19 +90,9 @@ public final class EventProcessor {
         }
         try {
             write(deadLetterSink, dead);
-        } catch (Exhausted exhausted) {
+        } catch (SinkFailure failure) {
             metrics.lost();
-            LOG.error("route {}: dead letter {} could not be written", spec.name(), dead.id(), exhausted);
-        }
-    }
-
-    /** The attempts of one write are used up. */
-    static final class Exhausted extends RuntimeException {
-
-        private static final long serialVersionUID = 1L;
-
-        Exhausted(Throwable cause) {
-            super(cause);
+            LOG.error("route {}: dead letter {} could not be written", spec.name(), dead.id(), failure);
         }
     }
 }
