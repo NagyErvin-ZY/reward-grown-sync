@@ -2,9 +2,11 @@ package dev.rewardlab.syncsoftware.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,11 +40,15 @@ class RouteRunnerTest {
     private final RouteMetrics metrics = new RouteMetrics();
 
     private RouteRunner runner() throws IOException {
+        return runner(shutdown);
+    }
+
+    private RouteRunner runner(Shutdown stop) throws IOException {
         when(endpoints.source(any())).thenReturn(source);
         when(endpoints.sink(any(), anyString())).thenReturn(sink);
         RouteSpec route = new RouteSpec("r", new SourceSpec(SystemKind.KAFKA, "in", null, 0),
                 new SinkSpec(SystemKind.KAFKA, "out", false, null), null, Map.of(), null, null, FAST);
-        return new RouteRunner(route, endpoints, shutdown, metrics);
+        return new RouteRunner(route, endpoints, stop, metrics);
     }
 
     private void stopWhenPolledAgain() throws Exception {
@@ -76,6 +82,41 @@ class RouteRunnerTest {
         runner().run();
 
         assertThat(metrics.toJson().get("retries").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void aFailedPollPausesForTheBackoffBeforeTheNextRead() throws Exception {
+        Shutdown stoppable = mock(Shutdown.class);
+        when(stoppable.requested()).thenReturn(false, true);
+        when(source.poll()).thenThrow(new IOException("down"));
+
+        runner(stoppable).run();
+
+        verify(stoppable).pause(FAST.backoffMs());
+    }
+
+    @Test
+    void anEmptyPollPausesBeforeTheNextRead() throws Exception {
+        Shutdown stoppable = mock(Shutdown.class);
+        when(stoppable.requested()).thenReturn(false, true);
+        when(source.poll()).thenReturn(List.of());
+
+        runner(stoppable).run();
+
+        verify(stoppable).pause(anyLong());
+    }
+
+    @Test
+    void itemsAreProcessedWithoutAnIdlePause() throws Exception {
+        Shutdown stoppable = mock(Shutdown.class);
+        when(stoppable.requested()).thenReturn(false, true);
+        when(source.poll()).thenReturn(List.of(ITEM));
+        when(sink.write(any())).thenReturn(Outcome.STORED);
+
+        runner(stoppable).run();
+
+        verify(stoppable, never()).pause(anyLong());
+        verify(source).commit(ITEM);
     }
 
     @Test

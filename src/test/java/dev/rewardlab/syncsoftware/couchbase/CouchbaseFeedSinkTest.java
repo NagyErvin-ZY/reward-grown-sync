@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.couchbase.client.core.error.InvalidArgumentException;
+import com.fasterxml.jackson.databind.JsonNode;
 import dev.rewardlab.syncsoftware.couchbase.CouchbaseDocuments.Found;
 import dev.rewardlab.syncsoftware.engine.Event;
 import dev.rewardlab.syncsoftware.engine.Outcome;
@@ -20,6 +21,7 @@ import dev.rewardlab.syncsoftware.json.Json;
 import java.io.IOException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class CouchbaseFeedSinkTest {
 
@@ -65,6 +67,23 @@ class CouchbaseFeedSinkTest {
     }
 
     @Test
+    void theStoredEntryHoldsTheIdTheKeyAndTheBodyOfTheEvent() throws Exception {
+        String entryId = CouchbaseKeys.feedEntry(FEED, 1);
+        when(documents.get(marker)).thenReturn(null, claim("a1", 1));
+        when(documents.get(entryId)).thenReturn(null);
+        when(documents.insert(eq(marker), any())).thenReturn(true);
+        when(documents.insert(eq(entryId), any())).thenReturn(true);
+
+        sink().write(event("a1"));
+
+        ArgumentCaptor<JsonNode> entry = ArgumentCaptor.forClass(JsonNode.class);
+        verify(documents).insert(eq(entryId), entry.capture());
+        assertThat(entry.getValue().path("id").asText()).isEqualTo("a1");
+        assertThat(entry.getValue().path("key").asText()).isEqualTo("k");
+        assertThat(entry.getValue().path("body").toString()).isEqualTo("{\"type\":\"order\"}");
+    }
+
+    @Test
     void theNumberOfTheHintIsIncreasedForTheNextEvent() throws Exception {
         when(documents.get(hint)).thenReturn(document("{\"n\":4}"));
         when(documents.get(marker)).thenReturn(null, claim("a1", 5));
@@ -95,7 +114,7 @@ class CouchbaseFeedSinkTest {
         when(documents.insert(eq(CouchbaseKeys.feedEntry(FEED, 2)), any())).thenReturn(true);
 
         assertThat(sink().write(event("a1"))).isEqualTo(Outcome.STORED);
-        verify(documents).replace(eq(marker), any(), eq(first));
+        verify(documents).replace(eq(marker), argThat(claim -> claim.path("n").asLong() == 2), eq(first));
     }
 
     @Test

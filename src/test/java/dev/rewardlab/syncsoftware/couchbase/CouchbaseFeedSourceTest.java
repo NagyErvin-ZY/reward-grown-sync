@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +55,18 @@ class CouchbaseFeedSourceTest {
         List<Incoming> items = source().poll();
 
         assertThat(items).extracting(Incoming::position).containsExactly(1L);
+    }
+
+    @Test
+    void theSavedPositionIsReadOnceEvenWhenItIsZero() throws IOException {
+        when(documents.get(CouchbaseKeys.feedEntry("feed", 1))).thenReturn(document(entry("a1")));
+        CouchbaseFeedSource source = source();
+
+        source.poll();
+        List<Incoming> again = source.poll();
+
+        assertThat(again).extracting(Incoming::position).containsExactly(1L);
+        verify(documents, times(1)).get(CouchbaseKeys.routeCursor("r"));
     }
 
     @Test
