@@ -8,6 +8,7 @@ import dev.rewardlab.syncsoftware.ops.StatsWriter;
 import dev.rewardlab.syncsoftware.pipeline.RouteRunner;
 import dev.rewardlab.syncsoftware.spec.Config;
 import dev.rewardlab.syncsoftware.spec.RouteSpec;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,7 +29,21 @@ public final class Main {
     public static void main(String[] args) {
         Shutdown shutdown = new Shutdown();
         installSignalHandlers(shutdown);
-        Config config = loadConfig(args);
+        System.exit(run(args, shutdown, System.err));
+    }
+
+    /**
+     * Runs the routes until a stop is requested, then writes the final statistics.
+     * Returns the exit code: 2 when the configuration is not usable, otherwise 0.
+     */
+    static int run(String[] args, Shutdown shutdown, PrintStream err) {
+        Config config;
+        try {
+            config = loadConfig(args);
+        } catch (ConfigException failure) {
+            err.println("config error: " + failure.getMessage());
+            return 2;
+        }
         Map<String, RouteMetrics> metrics = new LinkedHashMap<>();
         List<Thread> threads = new ArrayList<>();
         Endpoints endpoints = new Endpoints(config.connections());
@@ -48,20 +63,14 @@ public final class Main {
             joinUntil(statsThread, deadline);
         }
         writeFinalStats(config, metrics, shutdown);
-        System.exit(0);
+        return 0;
     }
 
     private static Config loadConfig(String[] args) {
-        try {
-            if (args.length != 1) {
-                throw new ConfigException("the program needs one path to a YAML file");
-            }
-            return ConfigLoader.load(Path.of(args[0]));
-        } catch (ConfigException failure) {
-            System.err.println("config error: " + failure.getMessage());
-            System.exit(2);
-            return null;
+        if (args.length != 1) {
+            throw new ConfigException("the program needs one path to a YAML file");
         }
+        return ConfigLoader.load(Path.of(args[0]));
     }
 
     private static void installSignalHandlers(Shutdown shutdown) {
