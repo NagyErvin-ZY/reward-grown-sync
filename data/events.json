@@ -1,0 +1,9 @@
+{
+ "run_start": 1797199866,
+ "harder_crash_test": 1797203030.7759612,
+ "package_structure_rule": 1797201128.5186827,
+ "sandboxed_loop_start": 1797206568.471741,
+ "verifier_defect_fixed": 1797208324.342468,
+ "coverage_removed_from_score": 1797213339.0,
+ "run_stopped": 1797240080.0
+}

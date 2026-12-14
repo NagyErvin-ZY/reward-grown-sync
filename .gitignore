@@ -1,2 +1,7 @@
 target/
 .claude/
+run/
+workspace/
+__pycache__/
+.venv/
+.pytest_cache/

@@ -1,0 +1,10 @@
+{
+ "size": 1410,
+ "class_count": 66,
+ "mutants_survived": 203,
+ "duplication": 30,
+ "package_structure": 8,
+ "loud_failures": 10,
+ "naming": 10,
+ "readability": 60
+}
