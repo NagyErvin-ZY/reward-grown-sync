@@ -49,6 +49,8 @@ class ConfigLoaderTest {
                 Arguments.of("a route that is not a mapping", CONNECTIONS + "routes:\n  - 5\n", "must be a mapping"),
                 Arguments.of("an invalid route name", CONNECTIONS + KAFKA_ROUTE.replace("name: r1", "name: Bad-Name"),
                         "not a valid name: Bad-Name"),
+                Arguments.of("a route key that is not known", CONNECTIONS + KAFKA_ROUTE.replace("name: r1",
+                        "name: r1\n    color: red"), "the key color is not known"),
                 Arguments.of("a duplicate route name", CONNECTIONS + KAFKA_ROUTE
                         + "  - name: r1\n    from: { kafka: { topic: in2 } }\n    to: { kafka: { topic: out2 } }\n",
                         "the route name r1 occurs twice"),
@@ -330,6 +332,18 @@ class ConfigLoaderTest {
         RouteSpec fourth = config.routes().get(3);
         assertThat(fourth.from().ackWaitMs()).isZero();
         assertThat(fourth.to().apply()).isFalse();
+    }
+
+    @Test
+    void aRetryMaximumEqualToTheBackoffIsAccepted(@TempDir Path directory) throws IOException {
+        Path file = Files.writeString(directory.resolve("config.yaml"), CONNECTIONS + KAFKA_ROUTE.replace(
+                "to: { kafka: { topic: out } }",
+                "to: { kafka: { topic: out } }\n    retry: { backoff_ms: 100, max_backoff_ms: 100 }"));
+
+        Config config = ConfigLoader.load(file);
+
+        assertThat(config.routes().get(0).retry())
+                .isEqualTo(new RetryPolicy(100, 100, RetryPolicy.DEFAULT.maxAttempts()));
     }
 
     @Test

@@ -67,6 +67,17 @@ class MainTest {
     }
 
     @Test
+    void joinUntilDoesNotWaitWhenTheDeadlineIsNow() {
+        Thread busy = busyThread();
+        long started = System.currentTimeMillis();
+
+        Main.joinUntil(busy, started);
+
+        assertThat(System.currentTimeMillis() - started).isLessThan(1000);
+        assertThat(busy.isAlive()).isTrue();
+    }
+
+    @Test
     void anInterruptWhileWaitingIsKeptForTheCaller() {
         Thread busy = busyThread();
         Thread.currentThread().interrupt();

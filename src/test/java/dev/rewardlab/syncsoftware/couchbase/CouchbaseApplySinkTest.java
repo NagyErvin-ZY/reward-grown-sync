@@ -120,6 +120,26 @@ class CouchbaseApplySinkTest {
     }
 
     @Test
+    void aSyncFieldThatIsNotAnObjectIsReplacedByAnObjectWithThePosition() throws Exception {
+        when(documents.get(DOCUMENT)).thenReturn(state("{\"sum\":3,\"count\":1,\"_sync\":5}"));
+        when(documents.replace(eq(DOCUMENT), any(), any())).thenReturn(true);
+
+        assertThat(sink().write(event())).isEqualTo(Outcome.STORED);
+        verify(documents).replace(eq(DOCUMENT), argThat(state -> state.path("_sync").path("r").path("p0").asLong() == 7),
+                any());
+    }
+
+    @Test
+    void aRouteRecordThatIsNotAnObjectIsReplacedByAnObjectWithThePosition() throws Exception {
+        when(documents.get(DOCUMENT)).thenReturn(state("{\"sum\":3,\"count\":1,\"_sync\":{\"r\":5}}"));
+        when(documents.replace(eq(DOCUMENT), any(), any())).thenReturn(true);
+
+        assertThat(sink().write(event())).isEqualTo(Outcome.STORED);
+        verify(documents).replace(eq(DOCUMENT), argThat(state -> state.path("_sync").path("r").path("p0").asLong() == 7),
+                any());
+    }
+
+    @Test
     void closeDropsTheSession() {
         sink().close();
 

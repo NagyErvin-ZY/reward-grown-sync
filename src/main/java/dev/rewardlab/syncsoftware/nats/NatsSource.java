@@ -75,7 +75,7 @@ public final class NatsSource implements Source {
     }
 
     /** A message at or before the last acknowledged one is a redelivered copy: it is acknowledged and skipped. */
-    private List<Incoming> admit(Message message) {
+    List<Incoming> admit(Message message) {
         long sequence = message.metaData().streamSequence();
         if (sequence <= acknowledged) {
             message.ack();
