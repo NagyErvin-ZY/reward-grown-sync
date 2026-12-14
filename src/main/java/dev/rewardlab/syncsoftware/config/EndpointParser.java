@@ -6,7 +6,6 @@ import dev.rewardlab.syncsoftware.spec.SinkSpec;
 import dev.rewardlab.syncsoftware.spec.SourceSpec;
 import dev.rewardlab.syncsoftware.spec.SystemKind;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -44,11 +43,8 @@ final class EndpointParser {
 
     private static SystemKind onlySystem(ObjectNode node, String where) {
         List<SystemKind> systems = new ArrayList<>();
-        for (Iterator<String> keys = node.fieldNames(); keys.hasNext(); ) {
-            String key = keys.next();
-            systems.add(SystemKind.ofKey(key).orElseThrow(
-                    () -> new ConfigException(where + ": the key " + key + " is not a system")));
-        }
+        node.fieldNames().forEachRemaining(key -> systems.add(SystemKind.ofKey(key).orElseThrow(
+                () -> new ConfigException(where + ": the key " + key + " is not a system"))));
         if (systems.size() != 1) {
             throw new ConfigException(where + " must name exactly one system");
         }

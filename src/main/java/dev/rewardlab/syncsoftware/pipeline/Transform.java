@@ -22,20 +22,16 @@ public final class Transform {
 
     /** Runs the steps for one item. The result is an event, a filter, or a failure with its DLQ error name. */
     public Step apply(Incoming incoming) {
+        if (!incoming.usable()) {
+            return Step.failed("parse", incoming.key());
+        }
         ObjectNode body;
         try {
-            body = bodyOf(incoming);
+            body = Json.parseObject(incoming.payload());
         } catch (IOException | IllegalArgumentException notAnObject) {
             return Step.failed("parse", incoming.key());
         }
         return afterParse(incoming, body);
-    }
-
-    private static ObjectNode bodyOf(Incoming incoming) throws IOException {
-        if (!incoming.usable()) {
-            throw new IllegalArgumentException("the source found no usable event");
-        }
-        return Json.parseObject(incoming.payload());
     }
 
     private Step afterParse(Incoming incoming, ObjectNode body) {

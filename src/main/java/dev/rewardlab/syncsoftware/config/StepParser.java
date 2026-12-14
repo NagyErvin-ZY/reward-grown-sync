@@ -1,11 +1,9 @@
 package dev.rewardlab.syncsoftware.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.rewardlab.syncsoftware.spec.MapField;
 import dev.rewardlab.syncsoftware.json.PathExpr;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,11 +27,8 @@ final class StepParser {
         if (node == null) {
             return conditions;
         }
-        ObjectNode object = Fields.object(node, where);
-        for (Iterator<Map.Entry<String, JsonNode>> fields = object.fields(); fields.hasNext(); ) {
-            Map.Entry<String, JsonNode> field = fields.next();
-            conditions.put(path(field.getKey(), where), field.getValue());
-        }
+        Fields.object(node, where).fields().forEachRemaining(
+                field -> conditions.put(path(field.getKey(), where), field.getValue()));
         return conditions;
     }
 
@@ -42,12 +37,9 @@ final class StepParser {
     }
 
     static List<MapField> map(JsonNode node, String where) {
-        ObjectNode object = Fields.object(node, where);
         List<MapField> fields = new ArrayList<>();
-        for (Iterator<Map.Entry<String, JsonNode>> entries = object.fields(); entries.hasNext(); ) {
-            Map.Entry<String, JsonNode> entry = entries.next();
-            fields.add(mapField(entry.getKey(), entry.getValue(), where + "." + entry.getKey()));
-        }
+        Fields.object(node, where).fields().forEachRemaining(entry -> fields.add(
+                mapField(entry.getKey(), entry.getValue(), where + "." + entry.getKey())));
         return fields;
     }
 
