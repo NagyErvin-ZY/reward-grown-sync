@@ -3,6 +3,9 @@ package dev.rewardlab.syncsoftware.ops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.rewardlab.syncsoftware.json.Json;
@@ -10,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -55,6 +59,42 @@ class OpsTest {
         shutdown.awaitRequest();
         shutdown.pause(60_000);
         assertThatThrownBy(() -> shutdown.backoff(1)).isInstanceOf(Shutdown.Stopped.class);
+    }
+
+    @Test
+    void aBackoffWaitsForTheWholeDelayWhenNoStopIsRequested() {
+        Shutdown shutdown = new Shutdown();
+        long started = System.nanoTime();
+
+        shutdown.backoff(200);
+
+        assertThat(System.nanoTime() - started).isGreaterThanOrEqualTo(TimeUnit.MILLISECONDS.toNanos(200));
+    }
+
+    @Test
+    void theWriterPausesBetweenTheWritesInsteadOfWritingInALoop(@TempDir Path directory) throws Exception {
+        Shutdown shutdown = new Shutdown();
+        StatsWriter writer = spy(new StatsWriter(directory.resolve("stats.json"), Map.of(), shutdown));
+        Thread thread = new Thread(writer);
+        thread.start();
+
+        Thread.sleep(1500);
+        shutdown.request();
+        thread.join(10_000);
+
+        verify(writer, atMost(3)).write();
+    }
+
+    @Test
+    void anInterruptDuringAPauseIsKeptForTheCaller() {
+        Thread.currentThread().interrupt();
+        try {
+            new Shutdown().pause(10_000);
+
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
     }
 
     @Test
