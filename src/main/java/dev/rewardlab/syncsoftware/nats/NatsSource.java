@@ -35,9 +35,7 @@ public final class NatsSource implements Source {
 
     private final Connections.Nats settings;
     private final String route;
-    private final String stream;
-    private final String subject;
-    private final long ackWaitMs;
+    private final SourceSpec from;
     private Connection connection;
     private JetStreamSubscription subscription;
     private Message pending;
@@ -46,9 +44,7 @@ public final class NatsSource implements Source {
     public NatsSource(Connections.Nats settings, String route, SourceSpec from) {
         this.settings = settings;
         this.route = route;
-        this.stream = from.stream();
-        this.subject = from.name();
-        this.ackWaitMs = from.ackWaitMs();
+        this.from = from;
     }
 
     @Override
@@ -89,7 +85,7 @@ public final class NatsSource implements Source {
 
     private String idOf(Message message, long sequence) {
         String id = header(message, MESSAGE_ID_HEADER);
-        return id.isEmpty() ? stream + ":" + sequence : id;
+        return id.isEmpty() ? from.stream() + ":" + sequence : id;
     }
 
     private String keyOf(Message message) {
@@ -108,9 +104,9 @@ public final class NatsSource implements Source {
         if (subscription == null) {
             connection = Nats.connect(Options.builder().server(settings.url()).connectionTimeout(CONNECT_WAIT).build());
             ConsumerConfiguration consumer = consumerConfiguration();
-            connection.jetStreamManagement().addOrUpdateConsumer(stream, consumer);
-            subscription = connection.jetStream().subscribe(subject,
-                    PullSubscribeOptions.builder().stream(stream).configuration(consumer).build());
+            connection.jetStreamManagement().addOrUpdateConsumer(from.stream(), consumer);
+            subscription = connection.jetStream().subscribe(from.name(),
+                    PullSubscribeOptions.builder().stream(from.stream()).configuration(consumer).build());
         }
         return subscription;
     }
@@ -118,9 +114,9 @@ public final class NatsSource implements Source {
     private ConsumerConfiguration consumerConfiguration() {
         return ConsumerConfiguration.builder()
                 .durable(DURABLE_PREFIX + route)
-                .filterSubject(subject)
+                .filterSubject(from.name())
                 .ackPolicy(AckPolicy.Explicit)
-                .ackWait(Duration.ofMillis(ackWaitMs))
+                .ackWait(Duration.ofMillis(from.ackWaitMs()))
                 .deliverPolicy(DeliverPolicy.All)
                 .maxAckPending(1)
                 .build();

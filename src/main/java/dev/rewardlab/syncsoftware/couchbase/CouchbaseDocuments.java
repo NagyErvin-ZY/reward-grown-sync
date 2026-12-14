@@ -110,7 +110,7 @@ public final class CouchbaseDocuments {
 
     private static ReplaceOptions replaceOptions(Found current) {
         ReplaceOptions options = ReplaceOptions.replaceOptions().cas(current.cas()).transcoder(JSON);
-        return current.expiry().map(instant -> options.expiry(instant)).orElse(options);
+        return current.expiry().map(options::expiry).orElse(options);
     }
 
     private static JsonNode parse(String text) {

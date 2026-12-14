@@ -81,13 +81,14 @@ public final class Transform {
 
     private Step eventStep(Incoming incoming, String key, ObjectNode body) {
         PathExpr sumPath = spec.to().sum();
-        if (sumPath == null) {
-            return Step.ready(new Event(incoming.id(), key, body, incoming.lane(), incoming.position(), 0));
+        long delta = 0;
+        if (sumPath != null) {
+            JsonNode sum = sumPath.find(body);
+            if (sum == null || !Json.isLongInteger(sum)) {
+                return Step.failed("value", key);
+            }
+            delta = sum.asLong();
         }
-        JsonNode sum = sumPath.find(body);
-        if (sum == null || !Json.isLongInteger(sum)) {
-            return Step.failed("value", key);
-        }
-        return Step.ready(new Event(incoming.id(), key, body, incoming.lane(), incoming.position(), sum.asLong()));
+        return Step.ready(new Event(incoming.id(), key, body, incoming.lane(), incoming.position(), delta));
     }
 }

@@ -24,11 +24,10 @@ final class StepParser {
 
     static Map<PathExpr, JsonNode> conditions(JsonNode node, String where) {
         Map<PathExpr, JsonNode> conditions = new LinkedHashMap<>();
-        if (node == null) {
-            return conditions;
+        if (node != null) {
+            Fields.object(node, where).fields().forEachRemaining(
+                    field -> conditions.put(path(field.getKey(), where), field.getValue()));
         }
-        Fields.object(node, where).fields().forEachRemaining(
-                field -> conditions.put(path(field.getKey(), where), field.getValue()));
         return conditions;
     }
 
