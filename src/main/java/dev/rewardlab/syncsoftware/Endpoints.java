@@ -32,7 +32,7 @@ public final class Endpoints implements EndpointFactory {
         SourceSpec from = route.from();
         return switch (from.system()) {
             case KAFKA -> new KafkaSource(connections.kafka(), route.name(), from.name());
-            case NATS -> new NatsSource(connections.nats(), route.name(), from.stream(), from.name(), from.ackWaitMs());
+            case NATS -> new NatsSource(connections.nats(), route.name(), from);
             case POSTGRES -> new PostgresOutboxSource(connections.postgres(), route.name(), from.name());
             case COUCHBASE -> new CouchbaseFeedSource(connections.couchbase(), route.name(), from.name());
         };

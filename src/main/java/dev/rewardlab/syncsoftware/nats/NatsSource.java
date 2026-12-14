@@ -4,6 +4,7 @@ import dev.rewardlab.syncsoftware.engine.Incoming;
 import dev.rewardlab.syncsoftware.engine.Source;
 import dev.rewardlab.syncsoftware.ops.Quietly;
 import dev.rewardlab.syncsoftware.spec.Connections;
+import dev.rewardlab.syncsoftware.spec.SourceSpec;
 import io.nats.client.Connection;
 import io.nats.client.JetStreamSubscription;
 import io.nats.client.Message;
@@ -41,12 +42,12 @@ public final class NatsSource implements Source {
     private Message pending;
     private long acknowledged = -1;
 
-    public NatsSource(Connections.Nats settings, String route, String stream, String subject, long ackWaitMs) {
+    public NatsSource(Connections.Nats settings, String route, SourceSpec from) {
         this.settings = settings;
         this.route = route;
-        this.stream = stream;
-        this.subject = subject;
-        this.ackWaitMs = ackWaitMs;
+        this.stream = from.stream();
+        this.subject = from.name();
+        this.ackWaitMs = from.ackWaitMs();
     }
 
     @Override
