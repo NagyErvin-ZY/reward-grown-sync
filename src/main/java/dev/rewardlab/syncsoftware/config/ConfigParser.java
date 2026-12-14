@@ -24,10 +24,7 @@ public final class ConfigParser {
 
     /** Checks a parsed YAML tree. Throws ConfigException with a message that names the broken key. */
     public static Config parse(JsonNode root) {
-        if (root == null || !root.isObject()) {
-            throw new ConfigException(TOP + " must be a mapping");
-        }
-        ObjectNode top = (ObjectNode) root;
+        ObjectNode top = Fields.object(root, TOP);
         Fields.onlyKeys(top, TOP, TOP_KEYS);
         Connections connections = parseConnections(Fields.optionalObject(top, TOP, CONNECTIONS));
         String statsFile = Fields.optional(top, TOP, "stats_file");

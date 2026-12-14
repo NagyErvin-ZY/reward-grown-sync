@@ -17,6 +17,7 @@ import io.nats.client.api.DeliverPolicy;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads one stream through the durable consumer {@code sync_<route>}. The lane is the stream sequence of the
@@ -96,13 +97,11 @@ public final class NatsSource implements Source {
     }
 
     private String payloadOf(Message message) {
-        byte[] data = message.getData();
-        return data == null ? "" : new String(data, StandardCharsets.UTF_8);
+        return Optional.ofNullable(message.getData()).map(data -> new String(data, StandardCharsets.UTF_8)).orElse("");
     }
 
     private static String header(Message message, String name) {
-        String value = message.getHeaders() == null ? null : message.getHeaders().getFirst(name);
-        return value == null ? "" : value;
+        return Optional.ofNullable(message.getHeaders()).map(headers -> headers.getFirst(name)).orElse("");
     }
 
     private JetStreamSubscription subscription() throws Exception {

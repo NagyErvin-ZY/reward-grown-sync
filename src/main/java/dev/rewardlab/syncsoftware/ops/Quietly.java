@@ -6,15 +6,10 @@ public final class Quietly {
     private Quietly() {
     }
 
-    /** One step that may fail. */
-    @FunctionalInterface
-    public interface Action {
-        void run() throws Exception;
-    }
-
-    public static void attempt(Action action) {
+    /** Runs one step that may fail. A close method has this shape, so it is passed as it is. */
+    public static void attempt(AutoCloseable step) {
         try {
-            action.run();
+            step.close();
         } catch (Exception ignored) {
             // reward:expected the caller already has the failure that matters, so a broken close is ignored
         }
