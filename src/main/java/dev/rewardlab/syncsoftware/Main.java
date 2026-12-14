@@ -65,12 +65,17 @@ public final class Main {
     }
 
     private static void installSignalHandlers(Shutdown shutdown) {
-        SignalHandler handler = signal -> shutdown.request();
+        SignalHandler handler = stopHandler(shutdown);
         Signal.handle(new Signal("TERM"), handler);
         Signal.handle(new Signal("INT"), handler);
     }
 
-    private static Thread startStats(Config config, Map<String, RouteMetrics> metrics, Shutdown shutdown) {
+    /** The handler of SIGTERM and SIGINT: it requests the stop of every route. */
+    static SignalHandler stopHandler(Shutdown shutdown) {
+        return signal -> shutdown.request();
+    }
+
+    static Thread startStats(Config config, Map<String, RouteMetrics> metrics, Shutdown shutdown) {
         if (config.statsFile() == null) {
             return null;
         }
@@ -79,13 +84,13 @@ public final class Main {
         return thread;
     }
 
-    private static void writeFinalStats(Config config, Map<String, RouteMetrics> metrics, Shutdown shutdown) {
+    static void writeFinalStats(Config config, Map<String, RouteMetrics> metrics, Shutdown shutdown) {
         if (config.statsFile() != null) {
             new StatsWriter(config.statsFile(), metrics, shutdown).write();
         }
     }
 
-    private static void joinUntil(Thread thread, long deadline) {
+    static void joinUntil(Thread thread, long deadline) {
         long remaining = deadline - System.currentTimeMillis();
         if (remaining <= 0) {
             return;
