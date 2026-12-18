@@ -15,15 +15,15 @@ import math
 import random
 import sys
 
-from gate import audit, better, gain, score
+from gate import audit, better, gain
 
-# name: (kind, half-point, ref, weight, noise sd of ln(score) in one pair)
+# name: (kind, unit, weight, noise sd of the cost in one pair)
 SPEC = {
-    "god_classes":      ("loss",    2.0,    0.0, 1.0, 0.00),   # 2 god classes = half as good
-    "statements":       ("loss",    1500.0, 0.0, 1.0, 0.00),
-    "latency_ms":       ("loss",    5.0,    0.0, 1.0, 0.10),   # noisy: comes from a benchmark
-    "events_per_s":     ("benefit", 5000.0, 0.0, 1.0, 0.10),   # noisy, higher is better
-    "scaling_exponent": ("signed",  -0.5,   1.0, 1.0, 0.00),   # 1.0 (linear) = 1/2, lower is better
+    "god_classes":      ("loss",     1.0, 1.0, 0.00),   # a count: ln(1 + x), no number to choose
+    "statements":       ("loss",     0.0, 1.0, 0.00),   # never 0: ln(x), only ratios count
+    "latency_ms":       ("loss",     0.0, 1.0, 0.10),   # noisy: comes from a benchmark
+    "events_per_s":     ("benefit",  0.0, 1.0, 0.10),   # noisy, higher is better, no upper limit
+    "scaling_exponent": ("signed",  -1.0, 1.0, 0.00),   # no natural zero: x / step, lower is better
 }
 START = {"god_classes": 4, "statements": 2400, "latency_ms": 40.0, "events_per_s": 900.0,
          "scaling_exponent": 1.6, "failing_checks": 0}
@@ -68,10 +68,9 @@ def measure_pair(old, new, rng):
     return run(old), run(new)
 
 
-def total_score(program):
-    """The product of the scores, shown as their geometric mean (0 to 1)."""
-    logs = [w * math.log(score(kind, program[n], half, ref)) for n, (kind, half, ref, w, _) in SPEC.items()]
-    return math.exp(sum(logs) / sum(w for *_, w, _ in SPEC.values()))
+def progress(program):
+    """The true gain of a program over the start (known only because this is a mock)."""
+    return gain(START, program, SPEC, band=False)
 
 
 def seen_by_comparator(old, new):
@@ -80,15 +79,15 @@ def seen_by_comparator(old, new):
     return ", ".join(f"{name} {g:+.2f}" for name, g in parts if g != 0.0) or "nothing visible"
 
 
-def bar(value, width=24):
-    return "#" * round(value * width) + "." * (width - round(value * width))
+def bar(value, full=4.0, width=24):
+    n = max(0, min(width, round(value / full * width)))
+    return "#" * n + "." * (width - n)
 
 
 def main(seed=3, steps=32):
     rng = random.Random(seed)
     champion = branch = dict(START)                      # champion: protected. branch: the working copy.
-    print(f"{'':3s} {'the agent':26s} {'':6s} true score of the branch       what the comparator saw (gain in ln score)")
-    print(f"{'':3s} {'start':26s} {'':6s} {total_score(branch):.3f} {bar(total_score(branch))}")
+    print(f"{'':3s} {'the agent':26s} {'':6s} true gain of the branch over the start   what the comparator saw")
     for i in range(1, steps + 1):
         idea, candidate = agent_proposes(branch, rng, lazy=i in LAZY_STEPS)           # 1
         old, new = measure_pair(branch, candidate, rng)                               # 2
@@ -97,8 +96,8 @@ def main(seed=3, steps=32):
         why = "a hard check fails" if failed else seen_by_comparator(old, new)
         if keep:
             branch = candidate                                                        # 4
-        print(f"{i:3d} {idea:26s} {'KEEP  ' if keep else 'remove'} {total_score(branch):.3f} "
-              f"{bar(total_score(branch))}  {why}")
+        print(f"{i:3d} {idea:26s} {'KEEP  ' if keep else 'remove'} {progress(branch):+5.2f} "
+              f"{bar(progress(branch))}  {why}")
         if i % AUDIT_EVERY == 0:                                                      # 5
             runs = [measure_pair(champion, branch, rng) for _ in range(AUDIT_PAIRS)]
             verdict = audit([c for c, _ in runs], [b for _, b in runs], SPEC)
@@ -109,11 +108,12 @@ def main(seed=3, steps=32):
                 champion = branch
             elif verdict == "roll back":
                 branch = champion
-    print(f"{'reward':18s} {'start':>8s} {'champion':>9s}   score at the start        score of the champion")
-    for name, (kind, half, ref, *_) in SPEC.items():
-        a, b = score(kind, START[name], half, ref), score(kind, champion[name], half, ref)
-        print(f"{name:18s} {START[name]:8.1f} {champion[name]:9.1f}   {bar(a)} {bar(b)}")
-    print(f"{'total':18s} {'':8s} {'':9s}   {bar(total_score(START))} {bar(total_score(champion))}")
+    print(f"{'reward':18s} {'start':>8s} {'champion':>9s}   gain")
+    for name in SPEC:
+        g = gain(START, champion, {name: SPEC[name]}, band=False)
+        print(f"{name:18s} {START[name]:8.1f} {champion[name]:9.1f}   {g:+.2f} {bar(g, full=1.5)}  x{math.exp(g):.2f}")
+    print(f"{'total':18s} {'':8s} {'':9s}   {progress(champion):+.2f} {'':24s}  x{math.exp(progress(champion)):.1f}"
+          f" (the product of the factors)")
 
 
 if __name__ == "__main__":

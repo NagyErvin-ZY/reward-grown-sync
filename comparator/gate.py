@@ -1,36 +1,37 @@
 """The comparator of a keep-or-remove loop: is the new program better than the old one?
 
-Each reward becomes a score between 0 and 1. The scores are multiplied (the weights are exponents).
-The comparator asks one question: did the product go up?  Math: README.md.  Proofs: Gate.lean.
+Each reward goes on a log scale and the weighted costs are added. The comparator asks one question:
+did the total cost go down?  The math is in README.md.
 
-spec[name] = (kind, half, ref, weight, sd)
-    kind    "loss"     x >= 0, lower is better      score = half / (half + x)
-            "benefit"  x >= 0, higher is better     score = x / (x + half)
-            "signed"   any real x                   score = (1 + z / (1 + |z|)) / 2,  z = (x - ref) / half
-                                                    (half < 0: lower is better)
-    half    the value where the reward is "half as good" (score 1/2)
-    weight  the exponent of this score in the product
-    sd      the noise of ln(score) in one back-to-back pair of measurements; 0 for an exact reward
+spec[name] = (kind, unit, weight, sd)
+    kind    "loss"     x >= 0, lower is better        cost = ln(unit + x)
+            "benefit"  x >= 0, higher is better       cost = -ln(unit + x)
+            "signed"   any real x, higher is better   cost = -x / unit     (unit < 0: lower is better)
+    unit    loss, benefit: what is added so that x = 0 is possible. 1 for a count (one item).
+            0 for a quantity that is never 0 (a time, a size): then only ratios count.
+            signed: the step that matters (a number with no natural zero has no unit of its own).
+    weight  how much this reward counts
+    sd      the noise of the cost in one back-to-back pair of measurements; 0 for an exact reward
 """
 import math
 
 
-def score(kind, x, half, ref=0.0):
+def cost(kind, x, unit):
     if kind == "loss":
-        return half / (half + x)
+        return math.log(unit + x)
     if kind == "benefit":
-        return x / (x + half)
-    z = (x - ref) / half
-    return 0.5 * (1.0 + z / (1.0 + abs(z)))
+        return -math.log(unit + x)
+    return -x / unit
 
 
 def gain(old, new, spec, pairs=1, band=True):
-    """ln(S(new) / S(old)). With band=True a noisy reward counts only outside its noise band."""
+    """Total cost of old minus total cost of new. With band=True a noisy reward counts only outside
+    its noise band."""
     noisy = sum(1 for *_, sd in spec.values() if sd > 0)
     z = max(2.0, math.sqrt(2.0 * math.log(max(noisy, 1)))) if band else 0.0
     total = 0.0
-    for name, (kind, half, ref, weight, sd) in spec.items():
-        g = math.log(score(kind, new[name], half, ref) / score(kind, old[name], half, ref))
+    for name, (kind, unit, weight, sd) in spec.items():
+        g = cost(kind, old[name], unit) - cost(kind, new[name], unit)
         if abs(g) > z * sd / math.sqrt(pairs):
             total += weight * g
     return total
